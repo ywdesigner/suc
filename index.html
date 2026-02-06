@@ -1,0 +1,1356 @@
+<!doctype html>
+<html lang="ar" dir="rtl" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>لوحة التحكم الشخصية</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+      font-family: 'Tajawal', sans-serif;
+    }
+    
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #1a1a2e;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #4a4a6a;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #6366f1;
+    }
+    
+    /* Animations */
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    @keyframes slideOut {
+      from {
+        opacity: 1;
+        transform: translateX(0);
+      }
+      to {
+        opacity: 0;
+        transform: translateX(100px);
+      }
+    }
+    
+    @keyframes pulse {
+      0%, 100% {
+        transform: scale(1);
+      }
+      50% {
+        transform: scale(1.05);
+      }
+    }
+    
+    @keyframes checkmark {
+      0% {
+        transform: scale(0) rotate(45deg);
+      }
+      50% {
+        transform: scale(1.3) rotate(45deg);
+      }
+      100% {
+        transform: scale(1) rotate(45deg);
+      }
+    }
+    
+    @keyframes confetti {
+      0% {
+        opacity: 1;
+        transform: translateY(0) rotate(0deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(-100px) rotate(720deg);
+      }
+    }
+    
+    @keyframes toast {
+      0% {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      10% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+      90% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(-20px);
+      }
+    }
+    
+    .slide-in {
+      animation: slideIn 0.4s ease-out forwards;
+    }
+    
+    .slide-out {
+      animation: slideOut 0.3s ease-in forwards;
+    }
+    
+    .pulse-animation {
+      animation: pulse 0.3s ease-in-out;
+    }
+    
+    .checkmark-animation {
+      animation: checkmark 0.4s ease-out forwards;
+    }
+    
+    .toast-animation {
+      animation: toast 3s ease-in-out forwards;
+    }
+    
+    /* Glow effects */
+    .glow-purple {
+      box-shadow: 0 0 20px rgba(139, 92, 246, 0.3);
+    }
+    
+    .glow-green {
+      box-shadow: 0 0 20px rgba(34, 197, 94, 0.3);
+    }
+    
+    .glow-blue {
+      box-shadow: 0 0 20px rgba(59, 130, 246, 0.3);
+    }
+    
+    /* Tab indicator */
+    .tab-indicator {
+      position: absolute;
+      bottom: 0;
+      height: 3px;
+      background: linear-gradient(90deg, #8b5cf6, #6366f1);
+      border-radius: 3px 3px 0 0;
+      transition: all 0.3s ease;
+    }
+    
+    /* Priority colors */
+    .priority-high {
+      border-right: 4px solid #ef4444;
+    }
+    .priority-medium {
+      border-right: 4px solid #f59e0b;
+    }
+    .priority-low {
+      border-right: 4px solid #22c55e;
+    }
+    
+    /* Custom checkbox */
+    .custom-checkbox {
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border: 2px solid #6366f1;
+      border-radius: 6px;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.2s ease;
+    }
+    
+    .custom-checkbox:checked {
+      background: linear-gradient(135deg, #8b5cf6, #6366f1);
+      border-color: #8b5cf6;
+    }
+    
+    .custom-checkbox:checked::after {
+      content: '✓';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: white;
+      font-size: 14px;
+      font-weight: bold;
+    }
+    
+    /* Toast container */
+    .toast-container {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: none;
+    }
+    
+    .toast {
+      padding: 12px 24px;
+      border-radius: 12px;
+      color: white;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: auto;
+    }
+    
+    .toast-success {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+    }
+    
+    .toast-info {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+    }
+    
+    .toast-warning {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+    }
+    
+    /* Modal overlay */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s ease;
+    }
+    
+    .modal-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+    
+    .modal-content {
+      background: linear-gradient(145deg, #1e1e3f, #16162d);
+      border-radius: 20px;
+      padding: 30px;
+      max-width: 500px;
+      width: 90%;
+      transform: scale(0.9);
+      transition: transform 0.3s ease;
+    }
+    
+    .modal-overlay.active .modal-content {
+      transform: scale(1);
+    }
+    
+    /* Chart container */
+    .chart-container {
+      position: relative;
+      height: 250px;
+      width: 100%;
+    }
+    
+    /* Stat card hover */
+    .stat-card {
+      transition: all 0.3s ease;
+    }
+    
+    .stat-card:hover {
+      transform: translateY(-5px);
+    }
+    
+    /* Delete confirmation */
+    .delete-confirm {
+      display: flex;
+      gap: 8px;
+    }
+    
+    .delete-confirm button {
+      padding: 4px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      transition: all 0.2s ease;
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full bg-gradient-to-br from-slate-900 via-purple-950 to-slate-900 text-white overflow-auto">
+  <div id="app" class="min-h-full w-full"><!-- Header -->
+   <header class="sticky top-0 z-50 backdrop-blur-xl bg-slate-900/80 border-b border-purple-500/20">
+    <div class="max-w-7xl mx-auto px-4 py-4">
+     <div class="flex items-center justify-between">
+      <div class="flex items-center gap-3">
+       <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center glow-purple">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+        </svg>
+       </div>
+       <div>
+        <h1 id="app-title" class="text-2xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">لوحة التحكم الشخصية</h1>
+        <p class="text-sm text-gray-400">نظّم حياتك وحقق أهدافك</p>
+       </div>
+      </div><!-- Quick Stats -->
+      <div class="hidden md:flex items-center gap-4">
+       <div class="text-center px-4 py-2 rounded-lg bg-slate-800/50">
+        <p class="text-2xl font-bold text-green-400" id="header-completed">0</p>
+        <p class="text-xs text-gray-400">مكتملة اليوم</p>
+       </div>
+       <div class="text-center px-4 py-2 rounded-lg bg-slate-800/50">
+        <p class="text-2xl font-bold text-yellow-400" id="header-pending">0</p>
+        <p class="text-xs text-gray-400">قيد الانتظار</p>
+       </div>
+      </div><!-- Backup Buttons -->
+      <div class="flex items-center gap-2"><button onclick="exportBackup()" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 transition-colors" title="تصدير نسخة احتياطية">
+        <svg class="w-5 h-5 text-green-400" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+        </svg></button> <label class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 transition-colors cursor-pointer" title="استيراد نسخة احتياطية">
+        <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+        </svg><input type="file" accept=".json" onchange="importBackup(event)" class="hidden"> </label>
+      </div>
+     </div><!-- Navigation Tabs -->
+     <nav class="relative mt-4 flex gap-1 bg-slate-800/50 rounded-xl p-1"><button onclick="switchTab('tasks')" id="tab-tasks" class="tab-btn flex-1 py-3 px-4 rounded-lg font-medium transition-all flex items-center justify-center gap-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white">
+       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+       </svg><span id="tasks-tab-text">المهام</span> </button> <button onclick="switchTab('goals')" id="tab-goals" class="tab-btn flex-1 py-3 px-4 rounded-lg font-medium transition-all flex items-center justify-center gap-2 text-gray-400 hover:text-white hover:bg-slate-700/50">
+       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
+       </svg><span id="goals-tab-text">الأهداف والأماني</span> </button> <button onclick="switchTab('stats')" id="tab-stats" class="tab-btn flex-1 py-3 px-4 rounded-lg font-medium transition-all flex items-center justify-center gap-2 text-gray-400 hover:text-white hover:bg-slate-700/50">
+       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+       </svg><span id="stats-tab-text">الإحصائيات</span> </button>
+     </nav>
+    </div>
+   </header><!-- Main Content -->
+   <main class="max-w-7xl mx-auto px-4 py-6"><!-- Tasks Section -->
+    <section id="section-tasks" class="space-y-6"><!-- Add Task Form -->
+     <div class="bg-gradient-to-br from-slate-800/80 to-slate-900/80 rounded-2xl p-6 border border-purple-500/20 glow-purple">
+      <h2 class="text-xl font-bold mb-4 flex items-center gap-2"><span class="w-8 h-8 rounded-lg bg-purple-500/20 flex items-center justify-center">➕</span> إضافة مهمة جديدة</h2>
+      <form id="task-form" onsubmit="addTask(event)" class="space-y-4">
+       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div><label for="task-title" class="block text-sm text-gray-400 mb-1">عنوان المهمة *</label> <input type="text" id="task-title" required placeholder="أدخل عنوان المهمة..." class="w-full px-4 py-3 rounded-xl bg-slate-700/50 border border-slate-600 focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500/20 transition-all">
+        </div>
+        <div><label for="task-priority" class="block text-sm text-gray-400 mb-1">الأولوية</label> <select id="task-priority" class="w-full px-4 py-3 rounded-xl bg-slate-700/50 border border-slate-600 focus:border-purple-500 focus:outline-none transition-all"> <option value="low">🟢 منخفضة</option> <option value="medium" selected>🟡 متوسطة</option> <option value="high">🔴 عالية</option> </select>
+        </div>
+       </div>
+       <div><label for="task-desc" class="block text-sm text-gray-400 mb-1">الوصف (اختياري)</label> <textarea id="task-desc" rows="2" placeholder="أضف وصفاً للمهمة..." class="w-full px-4 py-3 rounded-xl bg-slate-700/50 border border-slate-600 focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500/20 transition-all resize-none"></textarea>
+       </div>
+       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div><label for="task-date" class="block text-sm text-gray-400 mb-1">التاريخ (اختياري)</label> <input type="date" id="task-date" class="w-full px-4 py-3 rounded-xl bg-slate-700/50 border border-slate-600 focus:border-purple-500 focus:outline-none transition-all">
+        </div>
+        <div><label for="task-time" class="block text-sm text-gray-400 mb-1">الوقت (اختياري)</label> <input type="time" id="task-time" class="w-full px-4 py-3 rounded-xl bg-slate-700/50 border border-slate-600 focus:border-purple-500 focus:outline-none transition-all">
+        </div>
+       </div><button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 font-bold transition-all transform hover:scale-[1.02] active:scale-[0.98]"> إضافة المهمة </button>
+      </form>
+     </div><!-- Sort & Filter -->
+     <div class="flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-2"><span class="text-gray-400">ترتيب حسب:</span> <select id="task-sort" onchange="renderTasks()" class="px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-sm focus:outline-none"> <option value="date-desc">التاريخ (الأحدث)</option> <option value="date-asc">التاريخ (الأقدم)</option> <option value="priority-desc">الأولوية (الأعلى)</option> <option value="priority-asc">الأولوية (الأدنى)</option> </select>
+      </div>
+      <div class="flex items-center gap-2"><span class="text-gray-400">عرض:</span> <select id="task-filter" onchange="renderTasks()" class="px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-sm focus:outline-none"> <option value="all">الكل</option> <option value="pending">قيد الانتظار</option> <option value="completed">المكتملة</option> </select>
+      </div>
+     </div><!-- Tasks List -->
+     <div id="tasks-list" class="space-y-3"><!-- Tasks will be rendered here -->
+     </div><!-- Empty State -->
+     <div id="tasks-empty" class="hidden text-center py-12">
+      <div class="w-24 h-24 mx-auto mb-4 rounded-full bg-slate-800/50 flex items-center justify-center"><span class="text-5xl">📋</span>
+      </div>
+      <h3 class="text-xl font-bold text-gray-400 mb-2">لا توجد مهام بعد</h3>
+      <p class="text-gray-500">ابدأ بإضافة مهمتك الأولى!</p>
+     </div>
+    </section><!-- Goals Section -->
+    <section id="section-goals" class="space-y-6 hidden"><!-- Add Goal Form -->
+     <div class="bg-gradient-to-br from-slate-800/80 to-slate-900/80 rounded-2xl p-6 border border-yellow-500/20">
+      <h2 class="text-xl font-bold mb-4 flex items-center gap-2"><span class="w-8 h-8 rounded-lg bg-yellow-500/20 flex items-center justify-center">⭐</span> إضافة هدف أو أمنية</h2>
+      <form id="goal-form" onsubmit="addGoal(event)" class="space-y-4">
+       <div><label for="goal-title" class="block text-sm text-gray-400 mb-1">عنوان الهدف *</label> <input type="text" id="goal-title" required placeholder="أدخل هدفك أو أمنيتك..." class="w-full px-4 py-3 rounded-xl bg-slate-700/50 border border-slate-600 focus:border-yellow-500 focus:outline-none focus:ring-2 focus:ring-yellow-500/20 transition-all">
+       </div>
+       <div><label for="goal-desc" class="block text-sm text-gray-400 mb-1">الوصف (اختياري)</label> <textarea id="goal-desc" rows="2" placeholder="صف هدفك بالتفصيل..." class="w-full px-4 py-3 rounded-xl bg-slate-700/50 border border-slate-600 focus:border-yellow-500 focus:outline-none focus:ring-2 focus:ring-yellow-500/20 transition-all resize-none"></textarea>
+       </div>
+       <div><label for="goal-target-date" class="block text-sm text-gray-400 mb-1">التاريخ المستهدف (اختياري)</label> <input type="date" id="goal-target-date" class="w-full px-4 py-3 rounded-xl bg-slate-700/50 border border-slate-600 focus:border-yellow-500 focus:outline-none transition-all">
+       </div><button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-yellow-600 to-orange-600 hover:from-yellow-500 hover:to-orange-500 font-bold transition-all transform hover:scale-[1.02] active:scale-[0.98]"> إضافة الهدف </button>
+      </form>
+     </div><!-- Goals List -->
+     <div id="goals-list" class="space-y-3"><!-- Goals will be rendered here -->
+     </div><!-- Empty State -->
+     <div id="goals-empty" class="hidden text-center py-12">
+      <div class="w-24 h-24 mx-auto mb-4 rounded-full bg-slate-800/50 flex items-center justify-center"><span class="text-5xl">🌟</span>
+      </div>
+      <h3 class="text-xl font-bold text-gray-400 mb-2">لا توجد أهداف بعد</h3>
+      <p class="text-gray-500">حدد أهدافك وابدأ رحلة تحقيقها!</p>
+     </div>
+    </section><!-- Stats Section -->
+    <section id="section-stats" class="space-y-6 hidden"><!-- Summary Cards -->
+     <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div class="stat-card bg-gradient-to-br from-purple-600/20 to-purple-800/20 rounded-2xl p-5 border border-purple-500/30">
+       <div class="flex items-center gap-3 mb-2">
+        <div class="w-10 h-10 rounded-xl bg-purple-500/30 flex items-center justify-center"><span class="text-xl">📋</span>
+        </div>
+       </div>
+       <p class="text-3xl font-bold text-purple-400" id="stat-total-tasks">0</p>
+       <p class="text-sm text-gray-400">إجمالي المهام</p>
+      </div>
+      <div class="stat-card bg-gradient-to-br from-green-600/20 to-green-800/20 rounded-2xl p-5 border border-green-500/30">
+       <div class="flex items-center gap-3 mb-2">
+        <div class="w-10 h-10 rounded-xl bg-green-500/30 flex items-center justify-center"><span class="text-xl">✅</span>
+        </div>
+       </div>
+       <p class="text-3xl font-bold text-green-400" id="stat-completed-tasks">0</p>
+       <p class="text-sm text-gray-400">مهام مكتملة</p>
+      </div>
+      <div class="stat-card bg-gradient-to-br from-yellow-600/20 to-yellow-800/20 rounded-2xl p-5 border border-yellow-500/30">
+       <div class="flex items-center gap-3 mb-2">
+        <div class="w-10 h-10 rounded-xl bg-yellow-500/30 flex items-center justify-center"><span class="text-xl">⭐</span>
+        </div>
+       </div>
+       <p class="text-3xl font-bold text-yellow-400" id="stat-total-goals">0</p>
+       <p class="text-sm text-gray-400">إجمالي الأهداف</p>
+      </div>
+      <div class="stat-card bg-gradient-to-br from-blue-600/20 to-blue-800/20 rounded-2xl p-5 border border-blue-500/30">
+       <div class="flex items-center gap-3 mb-2">
+        <div class="w-10 h-10 rounded-xl bg-blue-500/30 flex items-center justify-center"><span class="text-xl">🎯</span>
+        </div>
+       </div>
+       <p class="text-3xl font-bold text-blue-400" id="stat-completed-goals">0</p>
+       <p class="text-sm text-gray-400">أهداف محققة</p>
+      </div>
+     </div><!-- Charts -->
+     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6"><!-- Tasks Chart -->
+      <div class="bg-gradient-to-br from-slate-800/80 to-slate-900/80 rounded-2xl p-6 border border-purple-500/20">
+       <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold flex items-center gap-2"><span>📊</span> المهام المكتملة</h3><select id="tasks-chart-period" onchange="updateCharts()" class="px-3 py-1 rounded-lg bg-slate-700 border border-slate-600 text-sm focus:outline-none"> <option value="week">أسبوعياً</option> <option value="month">شهرياً</option> <option value="year">سنوياً</option> </select>
+       </div>
+       <div class="chart-container">
+        <canvas id="tasks-chart"></canvas>
+       </div>
+      </div><!-- Goals Chart -->
+      <div class="bg-gradient-to-br from-slate-800/80 to-slate-900/80 rounded-2xl p-6 border border-yellow-500/20">
+       <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold flex items-center gap-2"><span>🎯</span> الأهداف المحققة</h3><select id="goals-chart-period" onchange="updateCharts()" class="px-3 py-1 rounded-lg bg-slate-700 border border-slate-600 text-sm focus:outline-none"> <option value="week">أسبوعياً</option> <option value="month">شهرياً</option> <option value="year">سنوياً</option> </select>
+       </div>
+       <div class="chart-container">
+        <canvas id="goals-chart"></canvas>
+       </div>
+      </div>
+     </div><!-- Completion Rate -->
+     <div class="bg-gradient-to-br from-slate-800/80 to-slate-900/80 rounded-2xl p-6 border border-indigo-500/20">
+      <h3 class="text-lg font-bold mb-4 flex items-center gap-2"><span>📈</span> معدل الإنجاز</h3>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+       <div class="text-center">
+        <div class="relative w-32 h-32 mx-auto mb-3">
+         <svg class="w-32 h-32 transform -rotate-90"><circle cx="64" cy="64" r="56" stroke="#1e293b" stroke-width="12" fill="none" /> <circle id="tasks-progress-ring" cx="64" cy="64" r="56" stroke="url(#purple-gradient)" stroke-width="12" fill="none" stroke-linecap="round" stroke-dasharray="351.86" stroke-dashoffset="351.86" /> <defs>
+           <lineargradient id="purple-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#8b5cf6" />
+            <stop offset="100%" stop-color="#6366f1" />
+           </lineargradient>
+          </defs>
+         </svg>
+         <div class="absolute inset-0 flex items-center justify-center"><span id="tasks-percentage" class="text-2xl font-bold">0%</span>
+         </div>
+        </div>
+        <p class="text-gray-400">إنجاز المهام</p>
+       </div>
+       <div class="text-center">
+        <div class="relative w-32 h-32 mx-auto mb-3">
+         <svg class="w-32 h-32 transform -rotate-90"><circle cx="64" cy="64" r="56" stroke="#1e293b" stroke-width="12" fill="none" /> <circle id="goals-progress-ring" cx="64" cy="64" r="56" stroke="url(#yellow-gradient)" stroke-width="12" fill="none" stroke-linecap="round" stroke-dasharray="351.86" stroke-dashoffset="351.86" /> <defs>
+           <lineargradient id="yellow-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#f59e0b" />
+            <stop offset="100%" stop-color="#d97706" />
+           </lineargradient>
+          </defs>
+         </svg>
+         <div class="absolute inset-0 flex items-center justify-center"><span id="goals-percentage" class="text-2xl font-bold">0%</span>
+         </div>
+        </div>
+        <p class="text-gray-400">تحقيق الأهداف</p>
+       </div>
+      </div>
+     </div>
+    </section>
+   </main><!-- Toast Container -->
+   <div id="toast-container" class="toast-container"></div><!-- Edit Modal -->
+   <div id="edit-modal" class="modal-overlay">
+    <div class="modal-content">
+     <h3 id="edit-modal-title" class="text-xl font-bold mb-4">تعديل</h3>
+     <form id="edit-form" onsubmit="saveEdit(event)" class="space-y-4"><input type="hidden" id="edit-id"> <input type="hidden" id="edit-type">
+      <div><label for="edit-title" class="block text-sm text-gray-400 mb-1">العنوان</label> <input type="text" id="edit-title" required class="w-full px-4 py-3 rounded-xl bg-slate-700/50 border border-slate-600 focus:border-purple-500 focus:outline-none transition-all">
+      </div>
+      <div><label for="edit-desc" class="block text-sm text-gray-400 mb-1">الوصف</label> <textarea id="edit-desc" rows="2" class="w-full px-4 py-3 rounded-xl bg-slate-700/50 border border-slate-600 focus:border-purple-500 focus:outline-none transition-all resize-none"></textarea>
+      </div>
+      <div id="edit-priority-container"><label for="edit-priority" class="block text-sm text-gray-400 mb-1">الأولوية</label> <select id="edit-priority" class="w-full px-4 py-3 rounded-xl bg-slate-700/50 border border-slate-600 focus:border-purple-500 focus:outline-none transition-all"> <option value="low">🟢 منخفضة</option> <option value="medium">🟡 متوسطة</option> <option value="high">🔴 عالية</option> </select>
+      </div>
+      <div id="edit-date-container" class="grid grid-cols-2 gap-4">
+       <div><label for="edit-date" class="block text-sm text-gray-400 mb-1">التاريخ</label> <input type="date" id="edit-date" class="w-full px-4 py-3 rounded-xl bg-slate-700/50 border border-slate-600 focus:border-purple-500 focus:outline-none transition-all">
+       </div>
+       <div id="edit-time-container"><label for="edit-time" class="block text-sm text-gray-400 mb-1">الوقت</label> <input type="time" id="edit-time" class="w-full px-4 py-3 rounded-xl bg-slate-700/50 border border-slate-600 focus:border-purple-500 focus:outline-none transition-all">
+       </div>
+      </div>
+      <div class="flex gap-3 pt-2"><button type="submit" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 font-bold transition-all"> حفظ التعديلات </button> <button type="button" onclick="closeEditModal()" class="px-6 py-3 rounded-xl bg-slate-700 hover:bg-slate-600 font-bold transition-all"> إلغاء </button>
+      </div>
+     </form>
+    </div>
+   </div>
+  </div>
+  <script>
+    // ==================== Data Storage ====================
+    let tasks = [];
+    let goals = [];
+    let tasksChart = null;
+    let goalsChart = null;
+    
+    // Default config for Element SDK
+    const defaultConfig = {
+      app_title: 'لوحة التحكم الشخصية',
+      tasks_tab_label: 'المهام',
+      goals_tab_label: 'الأهداف والأماني',
+      stats_tab_label: 'الإحصائيات',
+      primary_color: '#8b5cf6',
+      secondary_color: '#f59e0b',
+      background_color: '#0f172a',
+      text_color: '#ffffff',
+      surface_color: '#1e293b'
+    };
+    
+    // Load data from localStorage
+    function loadData() {
+      const savedTasks = localStorage.getItem('dashboard_tasks');
+      const savedGoals = localStorage.getItem('dashboard_goals');
+      
+      if (savedTasks) {
+        tasks = JSON.parse(savedTasks);
+      }
+      if (savedGoals) {
+        goals = JSON.parse(savedGoals);
+      }
+    }
+    
+    // Save data to localStorage
+    function saveData() {
+      localStorage.setItem('dashboard_tasks', JSON.stringify(tasks));
+      localStorage.setItem('dashboard_goals', JSON.stringify(goals));
+    }
+    
+    // ==================== Tab Navigation ====================
+    let currentTab = 'tasks';
+    
+    function switchTab(tab) {
+      currentTab = tab;
+      
+      // Update tab buttons
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('bg-gradient-to-r', 'from-purple-600', 'to-indigo-600', 'text-white');
+        btn.classList.add('text-gray-400');
+      });
+      
+      const activeTab = document.getElementById(`tab-${tab}`);
+      activeTab.classList.remove('text-gray-400');
+      activeTab.classList.add('bg-gradient-to-r', 'from-purple-600', 'to-indigo-600', 'text-white');
+      
+      // Show/hide sections
+      document.querySelectorAll('[id^="section-"]').forEach(section => {
+        section.classList.add('hidden');
+      });
+      document.getElementById(`section-${tab}`).classList.remove('hidden');
+      
+      // Update charts when stats tab is shown
+      if (tab === 'stats') {
+        updateCharts();
+        updateProgressRings();
+      }
+    }
+    
+    // ==================== Tasks Management ====================
+    function addTask(e) {
+      e.preventDefault();
+      
+      const title = document.getElementById('task-title').value.trim();
+      const desc = document.getElementById('task-desc').value.trim();
+      const priority = document.getElementById('task-priority').value;
+      const date = document.getElementById('task-date').value;
+      const time = document.getElementById('task-time').value;
+      
+      if (!title) return;
+      
+      const task = {
+        id: Date.now().toString(),
+        title,
+        description: desc,
+        priority,
+        date,
+        time,
+        completed: false,
+        createdAt: new Date().toISOString(),
+        completedAt: null
+      };
+      
+      tasks.unshift(task);
+      saveData();
+      renderTasks();
+      updateHeaderStats();
+      
+      // Reset form
+      document.getElementById('task-form').reset();
+      
+      // Show toast
+      showToast('تمت إضافة المهمة بنجاح! ✨', 'success');
+    }
+    
+    function toggleTask(id) {
+      const task = tasks.find(t => t.id === id);
+      if (task) {
+        task.completed = !task.completed;
+        task.completedAt = task.completed ? new Date().toISOString() : null;
+        saveData();
+        renderTasks();
+        updateHeaderStats();
+        
+        if (task.completed) {
+          showToast('أحسنت! تم إنجاز المهمة 🎉', 'success');
+        }
+      }
+    }
+    
+    function deleteTask(id) {
+      const taskElement = document.querySelector(`[data-task-id="${id}"]`);
+      if (taskElement) {
+        taskElement.classList.add('slide-out');
+        setTimeout(() => {
+          tasks = tasks.filter(t => t.id !== id);
+          saveData();
+          renderTasks();
+          updateHeaderStats();
+          showToast('تم حذف المهمة', 'info');
+        }, 300);
+      }
+    }
+    
+    function showDeleteConfirm(id, type) {
+      const btn = document.getElementById(`delete-btn-${type}-${id}`);
+      const confirmDiv = document.getElementById(`delete-confirm-${type}-${id}`);
+      if (btn && confirmDiv) {
+        btn.classList.add('hidden');
+        confirmDiv.classList.remove('hidden');
+      }
+    }
+    
+    function hideDeleteConfirm(id, type) {
+      const btn = document.getElementById(`delete-btn-${type}-${id}`);
+      const confirmDiv = document.getElementById(`delete-confirm-${type}-${id}`);
+      if (btn && confirmDiv) {
+        btn.classList.remove('hidden');
+        confirmDiv.classList.add('hidden');
+      }
+    }
+    
+    function renderTasks() {
+      const container = document.getElementById('tasks-list');
+      const emptyState = document.getElementById('tasks-empty');
+      const sortBy = document.getElementById('task-sort').value;
+      const filterBy = document.getElementById('task-filter').value;
+      
+      // Filter tasks
+      let filteredTasks = [...tasks];
+      if (filterBy === 'pending') {
+        filteredTasks = filteredTasks.filter(t => !t.completed);
+      } else if (filterBy === 'completed') {
+        filteredTasks = filteredTasks.filter(t => t.completed);
+      }
+      
+      // Sort tasks
+      const priorityOrder = { high: 3, medium: 2, low: 1 };
+      filteredTasks.sort((a, b) => {
+        switch (sortBy) {
+          case 'date-desc':
+            return new Date(b.createdAt) - new Date(a.createdAt);
+          case 'date-asc':
+            return new Date(a.createdAt) - new Date(b.createdAt);
+          case 'priority-desc':
+            return priorityOrder[b.priority] - priorityOrder[a.priority];
+          case 'priority-asc':
+            return priorityOrder[a.priority] - priorityOrder[b.priority];
+          default:
+            return 0;
+        }
+      });
+      
+      if (filteredTasks.length === 0) {
+        container.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      
+      emptyState.classList.add('hidden');
+      
+      container.innerHTML = filteredTasks.map(task => `
+        <div data-task-id="${task.id}" class="slide-in bg-gradient-to-r from-slate-800/60 to-slate-800/40 rounded-xl p-4 border border-slate-700/50 hover:border-purple-500/30 transition-all priority-${task.priority} ${task.completed ? 'opacity-60' : ''}">
+          <div class="flex items-start gap-4">
+            <input type="checkbox" ${task.completed ? 'checked' : ''} onchange="toggleTask('${task.id}')" class="custom-checkbox mt-1 flex-shrink-0">
+            <div class="flex-1 min-w-0">
+              <h3 class="font-bold ${task.completed ? 'line-through text-gray-500' : 'text-white'}">${escapeHtml(task.title)}</h3>
+              ${task.description ? `<p class="text-sm text-gray-400 mt-1">${escapeHtml(task.description)}</p>` : ''}
+              <div class="flex flex-wrap items-center gap-3 mt-2 text-xs text-gray-500">
+                ${task.date ? `<span class="flex items-center gap-1">📅 ${formatDate(task.date)}</span>` : ''}
+                ${task.time ? `<span class="flex items-center gap-1">⏰ ${task.time}</span>` : ''}
+                <span class="px-2 py-0.5 rounded-full ${getPriorityClass(task.priority)}">${getPriorityLabel(task.priority)}</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 flex-shrink-0">
+              <button onclick="openEditModal('${task.id}', 'task')" class="p-2 rounded-lg hover:bg-slate-700 transition-colors" title="تعديل">
+                <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                </svg>
+              </button>
+              <button id="delete-btn-task-${task.id}" onclick="showDeleteConfirm('${task.id}', 'task')" class="p-2 rounded-lg hover:bg-slate-700 transition-colors" title="حذف">
+                <svg class="w-4 h-4 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                </svg>
+              </button>
+              <div id="delete-confirm-task-${task.id}" class="hidden delete-confirm">
+                <button onclick="deleteTask('${task.id}')" class="bg-red-600 hover:bg-red-500 text-white">حذف</button>
+                <button onclick="hideDeleteConfirm('${task.id}', 'task')" class="bg-slate-600 hover:bg-slate-500 text-white">إلغاء</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+    
+    // ==================== Goals Management ====================
+    function addGoal(e) {
+      e.preventDefault();
+      
+      const title = document.getElementById('goal-title').value.trim();
+      const desc = document.getElementById('goal-desc').value.trim();
+      const targetDate = document.getElementById('goal-target-date').value;
+      
+      if (!title) return;
+      
+      const goal = {
+        id: Date.now().toString(),
+        title,
+        description: desc,
+        targetDate,
+        completed: false,
+        createdAt: new Date().toISOString(),
+        completedAt: null
+      };
+      
+      goals.unshift(goal);
+      saveData();
+      renderGoals();
+      
+      // Reset form
+      document.getElementById('goal-form').reset();
+      
+      // Show toast
+      showToast('تمت إضافة الهدف بنجاح! 🌟', 'success');
+    }
+    
+    function toggleGoal(id) {
+      const goal = goals.find(g => g.id === id);
+      if (goal) {
+        goal.completed = !goal.completed;
+        goal.completedAt = goal.completed ? new Date().toISOString() : null;
+        saveData();
+        renderGoals();
+        
+        if (goal.completed) {
+          showToast('مبروك! تم تحقيق الهدف 🎊', 'success');
+        }
+      }
+    }
+    
+    function deleteGoal(id) {
+      const goalElement = document.querySelector(`[data-goal-id="${id}"]`);
+      if (goalElement) {
+        goalElement.classList.add('slide-out');
+        setTimeout(() => {
+          goals = goals.filter(g => g.id !== id);
+          saveData();
+          renderGoals();
+          showToast('تم حذف الهدف', 'info');
+        }, 300);
+      }
+    }
+    
+    function renderGoals() {
+      const container = document.getElementById('goals-list');
+      const emptyState = document.getElementById('goals-empty');
+      
+      if (goals.length === 0) {
+        container.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      
+      emptyState.classList.add('hidden');
+      
+      container.innerHTML = goals.map(goal => `
+        <div data-goal-id="${goal.id}" class="slide-in bg-gradient-to-r from-slate-800/60 to-slate-800/40 rounded-xl p-4 border border-slate-700/50 hover:border-yellow-500/30 transition-all ${goal.completed ? 'opacity-60' : ''}">
+          <div class="flex items-start gap-4">
+            <input type="checkbox" ${goal.completed ? 'checked' : ''} onchange="toggleGoal('${goal.id}')" class="custom-checkbox mt-1 flex-shrink-0" style="border-color: #f59e0b;">
+            <div class="flex-1 min-w-0">
+              <h3 class="font-bold ${goal.completed ? 'line-through text-gray-500' : 'text-white'}">${escapeHtml(goal.title)}</h3>
+              ${goal.description ? `<p class="text-sm text-gray-400 mt-1">${escapeHtml(goal.description)}</p>` : ''}
+              ${goal.targetDate ? `
+                <div class="flex items-center gap-2 mt-2 text-xs text-gray-500">
+                  <span class="flex items-center gap-1">🎯 الهدف: ${formatDate(goal.targetDate)}</span>
+                  ${!goal.completed && new Date(goal.targetDate) < new Date() ? '<span class="text-red-400">⚠️ متأخر</span>' : ''}
+                </div>
+              ` : ''}
+            </div>
+            <div class="flex items-center gap-2 flex-shrink-0">
+              <button onclick="openEditModal('${goal.id}', 'goal')" class="p-2 rounded-lg hover:bg-slate-700 transition-colors" title="تعديل">
+                <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                </svg>
+              </button>
+              <button id="delete-btn-goal-${goal.id}" onclick="showDeleteConfirm('${goal.id}', 'goal')" class="p-2 rounded-lg hover:bg-slate-700 transition-colors" title="حذف">
+                <svg class="w-4 h-4 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                </svg>
+              </button>
+              <div id="delete-confirm-goal-${goal.id}" class="hidden delete-confirm">
+                <button onclick="deleteGoal('${goal.id}')" class="bg-red-600 hover:bg-red-500 text-white">حذف</button>
+                <button onclick="hideDeleteConfirm('${goal.id}', 'goal')" class="bg-slate-600 hover:bg-slate-500 text-white">إلغاء</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+    
+    // ==================== Edit Modal ====================
+    function openEditModal(id, type) {
+      const modal = document.getElementById('edit-modal');
+      const modalTitle = document.getElementById('edit-modal-title');
+      const priorityContainer = document.getElementById('edit-priority-container');
+      const timeContainer = document.getElementById('edit-time-container');
+      
+      document.getElementById('edit-id').value = id;
+      document.getElementById('edit-type').value = type;
+      
+      if (type === 'task') {
+        const task = tasks.find(t => t.id === id);
+        if (!task) return;
+        
+        modalTitle.textContent = 'تعديل المهمة';
+        priorityContainer.classList.remove('hidden');
+        timeContainer.classList.remove('hidden');
+        
+        document.getElementById('edit-title').value = task.title;
+        document.getElementById('edit-desc').value = task.description || '';
+        document.getElementById('edit-priority').value = task.priority;
+        document.getElementById('edit-date').value = task.date || '';
+        document.getElementById('edit-time').value = task.time || '';
+      } else {
+        const goal = goals.find(g => g.id === id);
+        if (!goal) return;
+        
+        modalTitle.textContent = 'تعديل الهدف';
+        priorityContainer.classList.add('hidden');
+        timeContainer.classList.add('hidden');
+        
+        document.getElementById('edit-title').value = goal.title;
+        document.getElementById('edit-desc').value = goal.description || '';
+        document.getElementById('edit-date').value = goal.targetDate || '';
+      }
+      
+      modal.classList.add('active');
+    }
+    
+    function closeEditModal() {
+      document.getElementById('edit-modal').classList.remove('active');
+    }
+    
+    function saveEdit(e) {
+      e.preventDefault();
+      
+      const id = document.getElementById('edit-id').value;
+      const type = document.getElementById('edit-type').value;
+      const title = document.getElementById('edit-title').value.trim();
+      const desc = document.getElementById('edit-desc').value.trim();
+      const date = document.getElementById('edit-date').value;
+      
+      if (!title) return;
+      
+      if (type === 'task') {
+        const task = tasks.find(t => t.id === id);
+        if (task) {
+          task.title = title;
+          task.description = desc;
+          task.priority = document.getElementById('edit-priority').value;
+          task.date = date;
+          task.time = document.getElementById('edit-time').value;
+        }
+        renderTasks();
+      } else {
+        const goal = goals.find(g => g.id === id);
+        if (goal) {
+          goal.title = title;
+          goal.description = desc;
+          goal.targetDate = date;
+        }
+        renderGoals();
+      }
+      
+      saveData();
+      closeEditModal();
+      showToast('تم حفظ التعديلات ✅', 'success');
+    }
+    
+    // ==================== Charts ====================
+    function updateCharts() {
+      updateTasksChart();
+      updateGoalsChart();
+      updateStats();
+    }
+    
+    function updateTasksChart() {
+      const period = document.getElementById('tasks-chart-period').value;
+      const ctx = document.getElementById('tasks-chart').getContext('2d');
+      
+      const { labels, data } = getChartData(tasks, period);
+      
+      if (tasksChart) {
+        tasksChart.destroy();
+      }
+      
+      tasksChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: 'مهام مكتملة',
+            data,
+            backgroundColor: 'rgba(139, 92, 246, 0.6)',
+            borderColor: 'rgba(139, 92, 246, 1)',
+            borderWidth: 2,
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: false
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                stepSize: 1,
+                color: '#9ca3af'
+              },
+              grid: {
+                color: 'rgba(75, 85, 99, 0.3)'
+              }
+            },
+            x: {
+              ticks: {
+                color: '#9ca3af'
+              },
+              grid: {
+                display: false
+              }
+            }
+          }
+        }
+      });
+    }
+    
+    function updateGoalsChart() {
+      const period = document.getElementById('goals-chart-period').value;
+      const ctx = document.getElementById('goals-chart').getContext('2d');
+      
+      const { labels, data } = getChartData(goals, period);
+      
+      if (goalsChart) {
+        goalsChart.destroy();
+      }
+      
+      goalsChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: 'أهداف محققة',
+            data,
+            backgroundColor: 'rgba(245, 158, 11, 0.2)',
+            borderColor: 'rgba(245, 158, 11, 1)',
+            borderWidth: 3,
+            fill: true,
+            tension: 0.4,
+            pointBackgroundColor: 'rgba(245, 158, 11, 1)',
+            pointRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: false
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                stepSize: 1,
+                color: '#9ca3af'
+              },
+              grid: {
+                color: 'rgba(75, 85, 99, 0.3)'
+              }
+            },
+            x: {
+              ticks: {
+                color: '#9ca3af'
+              },
+              grid: {
+                display: false
+              }
+            }
+          }
+        }
+      });
+    }
+    
+    function getChartData(items, period) {
+      const completedItems = items.filter(item => item.completed && item.completedAt);
+      const now = new Date();
+      let labels = [];
+      let data = [];
+      
+      if (period === 'week') {
+        const days = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+        for (let i = 6; i >= 0; i--) {
+          const date = new Date(now);
+          date.setDate(date.getDate() - i);
+          labels.push(days[date.getDay()]);
+          
+          const count = completedItems.filter(item => {
+            const completedDate = new Date(item.completedAt);
+            return completedDate.toDateString() === date.toDateString();
+          }).length;
+          data.push(count);
+        }
+      } else if (period === 'month') {
+        for (let i = 29; i >= 0; i -= 5) {
+          const date = new Date(now);
+          date.setDate(date.getDate() - i);
+          labels.push(`${date.getDate()}/${date.getMonth() + 1}`);
+          
+          const startDate = new Date(date);
+          const endDate = new Date(date);
+          endDate.setDate(endDate.getDate() + 5);
+          
+          const count = completedItems.filter(item => {
+            const completedDate = new Date(item.completedAt);
+            return completedDate >= startDate && completedDate < endDate;
+          }).length;
+          data.push(count);
+        }
+      } else {
+        const months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+        for (let i = 11; i >= 0; i--) {
+          const date = new Date(now);
+          date.setMonth(date.getMonth() - i);
+          labels.push(months[date.getMonth()]);
+          
+          const count = completedItems.filter(item => {
+            const completedDate = new Date(item.completedAt);
+            return completedDate.getMonth() === date.getMonth() && completedDate.getFullYear() === date.getFullYear();
+          }).length;
+          data.push(count);
+        }
+      }
+      
+      return { labels, data };
+    }
+    
+    function updateStats() {
+      document.getElementById('stat-total-tasks').textContent = tasks.length;
+      document.getElementById('stat-completed-tasks').textContent = tasks.filter(t => t.completed).length;
+      document.getElementById('stat-total-goals').textContent = goals.length;
+      document.getElementById('stat-completed-goals').textContent = goals.filter(g => g.completed).length;
+    }
+    
+    function updateProgressRings() {
+      const tasksTotal = tasks.length;
+      const tasksCompleted = tasks.filter(t => t.completed).length;
+      const tasksPercentage = tasksTotal > 0 ? Math.round((tasksCompleted / tasksTotal) * 100) : 0;
+      
+      const goalsTotal = goals.length;
+      const goalsCompleted = goals.filter(g => g.completed).length;
+      const goalsPercentage = goalsTotal > 0 ? Math.round((goalsCompleted / goalsTotal) * 100) : 0;
+      
+      const circumference = 351.86;
+      
+      document.getElementById('tasks-progress-ring').style.strokeDashoffset = circumference - (circumference * tasksPercentage / 100);
+      document.getElementById('tasks-percentage').textContent = `${tasksPercentage}%`;
+      
+      document.getElementById('goals-progress-ring').style.strokeDashoffset = circumference - (circumference * goalsPercentage / 100);
+      document.getElementById('goals-percentage').textContent = `${goalsPercentage}%`;
+    }
+    
+    function updateHeaderStats() {
+      const today = new Date().toDateString();
+      const completedToday = tasks.filter(t => t.completed && t.completedAt && new Date(t.completedAt).toDateString() === today).length;
+      const pending = tasks.filter(t => !t.completed).length;
+      
+      document.getElementById('header-completed').textContent = completedToday;
+      document.getElementById('header-pending').textContent = pending;
+    }
+    
+    // ==================== Backup Functions ====================
+    function exportBackup() {
+      const backup = {
+        tasks,
+        goals,
+        exportDate: new Date().toISOString(),
+        version: '1.0'
+      };
+      
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `dashboard-backup-${new Date().toLocaleDateString('ar-SA').replace(/\//g, '-')}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      
+      showToast('تم تصدير النسخة الاحتياطية 📦', 'success');
+    }
+    
+    function importBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const backup = JSON.parse(e.target.result);
+          
+          if (backup.tasks && Array.isArray(backup.tasks)) {
+            tasks = backup.tasks;
+          }
+          if (backup.goals && Array.isArray(backup.goals)) {
+            goals = backup.goals;
+          }
+          
+          saveData();
+          renderTasks();
+          renderGoals();
+          updateHeaderStats();
+          
+          showToast('تم استيراد النسخة الاحتياطية بنجاح! 🎉', 'success');
+        } catch (error) {
+          showToast('خطأ في قراءة الملف ⚠️', 'warning');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+    
+    // ==================== Toast Notifications ====================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `toast toast-${type} toast-animation`;
+      
+      const icons = {
+        success: '✅',
+        info: 'ℹ️',
+        warning: '⚠️'
+      };
+      
+      toast.innerHTML = `<span>${icons[type] || 'ℹ️'}</span><span>${message}</span>`;
+      container.appendChild(toast);
+      
+      setTimeout(() => {
+        toast.remove();
+      }, 3000);
+    }
+    
+    // ==================== Utility Functions ====================
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+    
+    function formatDate(dateStr) {
+      if (!dateStr) return '';
+      const date = new Date(dateStr);
+      return date.toLocaleDateString('ar-SA', { year: 'numeric', month: 'short', day: 'numeric' });
+    }
+    
+    function getPriorityClass(priority) {
+      const classes = {
+        high: 'bg-red-500/20 text-red-400',
+        medium: 'bg-yellow-500/20 text-yellow-400',
+        low: 'bg-green-500/20 text-green-400'
+      };
+      return classes[priority] || classes.medium;
+    }
+    
+    function getPriorityLabel(priority) {
+      const labels = {
+        high: '🔴 عالية',
+        medium: '🟡 متوسطة',
+        low: '🟢 منخفضة'
+      };
+      return labels[priority] || labels.medium;
+    }
+    
+    // ==================== Element SDK Integration ====================
+    async function onConfigChange(config) {
+      // Update app title
+      const titleEl = document.getElementById('app-title');
+      if (titleEl) {
+        titleEl.textContent = config.app_title || defaultConfig.app_title;
+      }
+      
+      // Update tab labels
+      const tasksTabText = document.getElementById('tasks-tab-text');
+      if (tasksTabText) {
+        tasksTabText.textContent = config.tasks_tab_label || defaultConfig.tasks_tab_label;
+      }
+      
+      const goalsTabText = document.getElementById('goals-tab-text');
+      if (goalsTabText) {
+        goalsTabText.textContent = config.goals_tab_label || defaultConfig.goals_tab_label;
+      }
+      
+      const statsTabText = document.getElementById('stats-tab-text');
+      if (statsTabText) {
+        statsTabText.textContent = config.stats_tab_label || defaultConfig.stats_tab_label;
+      }
+    }
+    
+    function mapToCapabilities(config) {
+      return {
+        recolorables: [
+          {
+            get: () => config.primary_color || defaultConfig.primary_color,
+            set: (value) => {
+              config.primary_color = value;
+              if (window.elementSdk) {
+                window.elementSdk.setConfig({ primary_color: value });
+              }
+            }
+          },
+          {
+            get: () => config.secondary_color || defaultConfig.secondary_color,
+            set: (value) => {
+              config.secondary_color = value;
+              if (window.elementSdk) {
+                window.elementSdk.setConfig({ secondary_color: value });
+              }
+            }
+          },
+          {
+            get: () => config.background_color || defaultConfig.background_color,
+            set: (value) => {
+              config.background_color = value;
+              if (window.elementSdk) {
+                window.elementSdk.setConfig({ background_color: value });
+              }
+            }
+          },
+          {
+            get: () => config.text_color || defaultConfig.text_color,
+            set: (value) => {
+              config.text_color = value;
+              if (window.elementSdk) {
+                window.elementSdk.setConfig({ text_color: value });
+              }
+            }
+          },
+          {
+            get: () => config.surface_color || defaultConfig.surface_color,
+            set: (value) => {
+              config.surface_color = value;
+              if (window.elementSdk) {
+                window.elementSdk.setConfig({ surface_color: value });
+              }
+            }
+          }
+        ],
+        borderables: [],
+        fontEditable: undefined,
+        fontSizeable: undefined
+      };
+    }
+    
+    function mapToEditPanelValues(config) {
+      return new Map([
+        ['app_title', config.app_title || defaultConfig.app_title],
+        ['tasks_tab_label', config.tasks_tab_label || defaultConfig.tasks_tab_label],
+        ['goals_tab_label', config.goals_tab_label || defaultConfig.goals_tab_label],
+        ['stats_tab_label', config.stats_tab_label || defaultConfig.stats_tab_label]
+      ]);
+    }
+    
+    // ==================== Initialization ====================
+    function init() {
+      loadData();
+      renderTasks();
+      renderGoals();
+      updateHeaderStats();
+      
+      // Set today's date as default for task date
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('task-date').value = today;
+      
+      // Initialize Element SDK
+      if (window.elementSdk) {
+        window.elementSdk.init({
+          defaultConfig,
+          onConfigChange,
+          mapToCapabilities,
+          mapToEditPanelValues
+        });
+      }
+      
+      // Check for reminders every minute
+      setInterval(checkReminders, 60000);
+    }
+    
+    function checkReminders() {
+      const now = new Date();
+      const currentTime = now.toTimeString().slice(0, 5);
+      const currentDate = now.toISOString().split('T')[0];
+      
+      tasks.forEach(task => {
+        if (!task.completed && task.date === currentDate && task.time === currentTime) {
+          showToast(`⏰ تذكير: ${task.title}`, 'warning');
+        }
+      });
+    }
+    
+    // Close modal when clicking outside
+    document.getElementById('edit-modal').addEventListener('click', function(e) {
+      if (e.target === this) {
+        closeEditModal();
+      }
+    });
+    
+    // Initialize app
+    init();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9c9cc9f36396df75',t:'MTc3MDQwMzM2Mi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
